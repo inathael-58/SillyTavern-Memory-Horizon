@@ -11,10 +11,11 @@
 
 const MODULE = 'memory_horizon';
 const LOG = '[Memory Horizon]';
+import { fixedBreakers } from './layout-diagnostics.js';
 import { installThemePalette } from './theme-palette.js';
 const VERSION = '0.3.9'; // ให้ตรงกับ manifest.json เสมอ
 const BASE_URL = new URL('.', import.meta.url);
-const FILES = ['index.js', 'theme-palette.js', 'style.css', 'manifest.json'];
+const FILES = ['index.js', 'layout-diagnostics.js', 'theme-palette.js', 'style.css', 'manifest.json'];
 
 const PLACES = Object.freeze({
     perch: { label: 'เกาะขอบแถบพิมพ์', hint: 'ป้ายเล็กลอยเหนือแถบพิมพ์ ไม่เบียดช่องพิมพ์' },
@@ -1324,17 +1325,6 @@ async function reloadLatest() {
     }
 }
 
-function fixedBreakers(el) {
-    const out = [];
-    for (let n = el?.parentElement; n; n = n.parentElement) {
-        const cs = getComputedStyle(n);
-        const bad = ['transform', 'perspective', 'filter', 'backdropFilter', 'contain', 'willChange']
-            .filter(k => cs[k] && !['none', 'normal', 'auto', ''].includes(cs[k])).map(k => `${k}:${cs[k]}`);
-        if (bad.length) out.push(`${n.tagName.toLowerCase()}${n.id ? '#' + n.id : ''} {${bad.join('; ')}}`);
-    }
-    return out;
-}
-
 async function runDiagnostics() {
     const lines = [];
     const add = (k, v) => lines.push(`${k}: ${v}`);
@@ -1363,7 +1353,7 @@ async function runDiagnostics() {
             const el = document.elementFromPoint(innerWidth / 2, innerHeight * fy);
             return `${Math.round(fy * 100)}%=${o.contains(el) ? 'sheet' : (el?.id || el?.className || el?.tagName)}`;
         }).join(' · '));
-        add('fixed breakers', fixedBreakers(o).join(' | ') || 'none');
+        add('fixed breakers', fixedBreakers(o, getComputedStyle, { includeHidden: false, includeClasses: false }).join(' | ') || 'none');
     }
     closeSheet();
     add('log', '');
